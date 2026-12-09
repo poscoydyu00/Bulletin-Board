@@ -111,6 +111,11 @@
             <input id="signup-pw-confirm" type="password" required minlength="4" autocomplete="new-password" placeholder="비밀번호를 다시 입력하세요"
               class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
+          <div>
+            <label for="signup-key" class="block text-xs font-semibold text-slate-700 mb-1.5">관리자 인증키 <span class="text-rose-500">*</span></label>
+            <input id="signup-key" type="password" required autocomplete="off" placeholder="관리자(admin)가 발급한 인증키 입력"
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
           <p id="signup-error-msg" class="hidden text-xs text-rose-600 font-medium"></p>
           <button id="btn-signup-submit" type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer">
             회원가입 완료
@@ -146,6 +151,11 @@
             <i data-lucide="user" class="w-3.5 h-3.5 text-indigo-600"></i>
             <span id="current-user-label"></span>
           </span>
+          <button id="btn-manage-signup-key" type="button" title="회원가입 인증키 설정 (admin 전용)"
+            class="hidden inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition cursor-pointer">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            <span class="hidden lg:inline">가입 인증키</span>
+          </button>
           <button id="btn-change-pw" type="button" title="비밀번호 변경"
             class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
             <i data-lucide="key-round" class="w-4 h-4"></i>
@@ -297,7 +307,11 @@ create table if not exists board_posts (
 );
 
 alter table board_users disable row level security;
-alter table board_posts disable row level security;</pre>
+alter table board_posts disable row level security;
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.board_users to anon, authenticated;
+grant select, insert, update, delete on table public.board_posts to anon, authenticated;</pre>
             <button id="btn-copy-sql" type="button" class="absolute top-2 right-2 px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-white text-[11px] rounded-md cursor-pointer">
               SQL 복사
             </button>
@@ -565,6 +579,48 @@ alter table board_posts disable row level security;</pre>
     </div>
   </div>
 
+  <!-- Modal: Admin Signup Key Management -->
+  <div id="modal-signup-key" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          </div>
+          <h2 class="text-base font-bold text-slate-900">회원가입 인증키 설정</h2>
+        </div>
+        <button id="btn-close-sk" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+        관리자(<code class="px-1 bg-slate-100 rounded">admin</code>) 전용 기능입니다. 여기에 설정한 인증키를 입력해야만 새 계정을 회원가입할 수 있습니다.
+      </p>
+      <form id="form-signup-key" class="space-y-3.5">
+        <div>
+          <label for="sk-new" class="block text-xs font-semibold text-slate-700 mb-1">새 인증키 <span class="text-rose-500">*</span></label>
+          <div class="relative">
+            <input id="sk-new" type="password" required minlength="2" autocomplete="off" placeholder="사용할 인증키 입력"
+              class="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" id="toggle-sk-new" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="sk-confirm" class="block text-xs font-semibold text-slate-700 mb-1">인증키 확인 <span class="text-rose-500">*</span></label>
+          <input id="sk-confirm" type="password" required minlength="2" autocomplete="off" placeholder="인증키 다시 입력"
+            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <p id="sk-error-msg" class="hidden text-xs text-rose-600 font-medium"></p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="btn-cancel-sk" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">취소</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition cursor-pointer">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
@@ -575,8 +631,11 @@ alter table board_posts disable row level security;</pre>
       // 비워두면 현재 브라우저의 로컬 저장소(LocalStorage) 모드로 동작합니다.
       // =========================================================================
       const DEFAULT_ADMIN_PASSWORD = '1234'; // 초기 관리자(admin) 비밀번호
-      const DEFAULT_SUPABASE_URL = 'https://zwogrzmpmqtzsuygzenk.supabase.co/';
-      const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp3b2dyem1wbXF0enN1eWd6ZW5rIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3NjQzNzgsImV4cCI6MjExMjM0MDM3OH0.yk0KP_6QKBHLyauTnuCa1PzWQQDE4vLCLI0DDHl5LmQ';
+      const DEFAULT_SIGNUP_KEY = 'admin1234'; // 초기 회원가입 인증키 (admin 로그인 후 변경 가능)
+      const SIGNUP_KEY_RECORD_ID = '__signup_key__';
+      const SIGNUP_KEY_LOCAL = 'secret_bulletin_signup_key_v1';
+      const DEFAULT_SUPABASE_URL = '';
+      const DEFAULT_SUPABASE_ANON_KEY = '';
 
       const STORAGE_KEY = 'secret_bulletin_board_v1';
       const USERS_KEY = 'secret_bulletin_users_v1';
@@ -1236,6 +1295,7 @@ alter table board_posts disable row level security;</pre>
 
       document.getElementById('btn-cancel-delete').addEventListener('click', () => {
         modalConfirmDelete.classList.add('hidden');
+        modalSignupKey.classList.add('hidden');
       });
 
       document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
@@ -1442,7 +1502,9 @@ alter table board_posts disable row level security;</pre>
       // Escape key closes open modals
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          if (!modalChangePw.classList.contains('hidden')) {
+          if (!modalSignupKey.classList.contains('hidden')) {
+            closeSignupKeyModal();
+          } else if (!modalChangePw.classList.contains('hidden')) {
             closeChangePwModal();
           } else if (!modalCloud.classList.contains('hidden')) {
             closeCloudModal();
@@ -1493,6 +1555,8 @@ alter table board_posts disable row level security;</pre>
           localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id, name: user.name }));
         } catch (e) {}
         document.getElementById('current-user-label').textContent = `${user.name} (${user.id})`;
+        const isAdmin = user.id.toLowerCase() === 'admin';
+        document.getElementById('btn-manage-signup-key').classList.toggle('hidden', !isAdmin);
         authScreen.classList.add('hidden');
         appScreen.classList.remove('hidden');
         updateSyncBadges();
@@ -1522,12 +1586,31 @@ alter table board_posts disable row level security;</pre>
       async function fetchUsersList() {
         if (isCloudEnabled()) {
           const rows = await supabaseRequest('board_users', 'GET', null, '?select=*');
-          return (rows || []).map(r => ({
-            id: r.id,
-            name: r.name,
-            passwordHash: r.password_hash,
-            createdAt: r.created_at
-          }));
+          const regularRows = (rows || []).filter(r => r.id !== SIGNUP_KEY_RECORD_ID);
+          if (regularRows.length > 0) {
+            return regularRows.map(r => ({
+              id: r.id,
+              name: r.name,
+              passwordHash: r.password_hash,
+              createdAt: r.created_at
+            }));
+          }
+          const nowIso = new Date().toISOString();
+          const adminHash = await hashPassword(DEFAULT_ADMIN_PASSWORD);
+          try {
+            await supabaseRequest('board_users', 'POST', {
+              id: 'admin',
+              name: '관리자',
+              password_hash: adminHash,
+              created_at: nowIso
+            });
+          } catch (e) {}
+          return [{
+            id: 'admin',
+            name: '관리자',
+            passwordHash: adminHash,
+            createdAt: nowIso
+          }];
         }
         let loadedUsers = null;
         try {
@@ -1560,7 +1643,7 @@ alter table board_posts disable row level security;</pre>
           return;
         }
 
-        const user = users.find(u => u.id.toLowerCase() === id.toLowerCase());
+        const user = id === SIGNUP_KEY_RECORD_ID ? null : users.find(u => u.id.toLowerCase() === id.toLowerCase());
         if (!user) {
           loginErrorMsg.textContent = '존재하지 않는 아이디입니다.';
           loginErrorMsg.classList.remove('hidden');
@@ -1596,6 +1679,30 @@ alter table board_posts disable row level security;</pre>
         }
         if (pw !== pwConfirm) {
           signupErrorMsg.textContent = '비밀번호 확인이 일치하지 않습니다.';
+          signupErrorMsg.classList.remove('hidden');
+          return;
+        }
+        const enteredSignupKey = document.getElementById('signup-key').value;
+        if (!enteredSignupKey) {
+          signupErrorMsg.textContent = '관리자 인증키를 입력해 주세요.';
+          signupErrorMsg.classList.remove('hidden');
+          return;
+        }
+        try {
+          const expectedKeyHash = await fetchSignupKeyHash();
+          const enteredKeyHash = await hashPassword(enteredSignupKey);
+          if (enteredKeyHash !== expectedKeyHash) {
+            signupErrorMsg.textContent = '관리자 인증키가 일치하지 않습니다.';
+            signupErrorMsg.classList.remove('hidden');
+            return;
+          }
+        } catch (err) {
+          signupErrorMsg.textContent = '인증키 확인 오류: ' + err.message;
+          signupErrorMsg.classList.remove('hidden');
+          return;
+        }
+        if (id === SIGNUP_KEY_RECORD_ID) {
+          signupErrorMsg.textContent = '사용할 수 없는 아이디입니다.';
           signupErrorMsg.classList.remove('hidden');
           return;
         }
@@ -1737,6 +1844,94 @@ alter table board_posts disable row level security;</pre>
         currentUser.passwordHash = newHash;
         closeChangePwModal();
         showToast('비밀번호가 성공적으로 변경되었습니다.', 'success');
+      });
+
+      const modalSignupKey = document.getElementById('modal-signup-key');
+      const formSignupKey = document.getElementById('form-signup-key');
+      const skErrorMsg = document.getElementById('sk-error-msg');
+
+      async function fetchSignupKeyHash() {
+        if (isCloudEnabled()) {
+          const rows = await supabaseRequest('board_users', 'GET', null, `?id=eq.${encodeURIComponent(SIGNUP_KEY_RECORD_ID)}&select=password_hash`);
+          if (Array.isArray(rows) && rows.length > 0 && rows[0].password_hash) {
+            return rows[0].password_hash;
+          }
+          return await hashPassword(DEFAULT_SIGNUP_KEY);
+        }
+        try {
+          const saved = localStorage.getItem(SIGNUP_KEY_LOCAL);
+          if (saved) return saved;
+        } catch (e) {}
+        return await hashPassword(DEFAULT_SIGNUP_KEY);
+      }
+
+      async function saveSignupKeyHash(newHash) {
+        if (isCloudEnabled()) {
+          const existing = await supabaseRequest('board_users', 'GET', null, `?id=eq.${encodeURIComponent(SIGNUP_KEY_RECORD_ID)}&select=id`);
+          if (Array.isArray(existing) && existing.length > 0) {
+            await supabaseRequest('board_users', 'PATCH', { password_hash: newHash }, `?id=eq.${encodeURIComponent(SIGNUP_KEY_RECORD_ID)}`);
+          } else {
+            await supabaseRequest('board_users', 'POST', {
+              id: SIGNUP_KEY_RECORD_ID,
+              name: 'SIGNUP_KEY',
+              password_hash: newHash,
+              created_at: new Date().toISOString()
+            });
+          }
+        } else {
+          localStorage.setItem(SIGNUP_KEY_LOCAL, newHash);
+        }
+      }
+
+      function openSignupKeyModal() {
+        formSignupKey.reset();
+        document.getElementById('sk-new').type = 'password';
+        skErrorMsg.classList.add('hidden');
+        modalSignupKey.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function closeSignupKeyModal() {
+        modalSignupKey.classList.add('hidden');
+      }
+
+      document.getElementById('btn-manage-signup-key').addEventListener('click', openSignupKeyModal);
+      document.getElementById('btn-close-sk').addEventListener('click', closeSignupKeyModal);
+      document.getElementById('btn-cancel-sk').addEventListener('click', closeSignupKeyModal);
+      document.getElementById('toggle-sk-new').addEventListener('click', () => {
+        const el = document.getElementById('sk-new');
+        el.type = el.type === 'password' ? 'text' : 'password';
+      });
+
+      formSignupKey.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        skErrorMsg.classList.add('hidden');
+        if (!currentUser || currentUser.id.toLowerCase() !== 'admin') {
+          skErrorMsg.textContent = '관리자(admin)만 인증키를 변경할 수 있습니다.';
+          skErrorMsg.classList.remove('hidden');
+          return;
+        }
+        const newKey = document.getElementById('sk-new').value;
+        const confirmKey = document.getElementById('sk-confirm').value;
+        if (newKey.length < 2) {
+          skErrorMsg.textContent = '인증키는 2자 이상 입력해 주세요.';
+          skErrorMsg.classList.remove('hidden');
+          return;
+        }
+        if (newKey !== confirmKey) {
+          skErrorMsg.textContent = '인증키 확인이 일치하지 않습니다.';
+          skErrorMsg.classList.remove('hidden');
+          return;
+        }
+        try {
+          const newHash = await hashPassword(newKey);
+          await saveSignupKeyHash(newHash);
+          closeSignupKeyModal();
+          showToast('회원가입 인증키가 저장되었습니다.', 'success');
+        } catch (err) {
+          skErrorMsg.textContent = '인증키 저장 실패: ' + err.message;
+          skErrorMsg.classList.remove('hidden');
+        }
       });
 
       initAuth();
