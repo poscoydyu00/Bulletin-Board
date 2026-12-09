@@ -30,6 +30,90 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- Auth Screen (Login / Signup) -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center px-4 py-10 bg-slate-50">
+    <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden fade-in">
+      <div class="px-6 pt-7 pb-5 text-center border-b border-slate-100">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center mx-auto mb-3 shadow-sm">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <h1 class="text-xl font-bold text-slate-900">시크릿 게시판</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">게시판 이용을 위해 로그인 또는 회원가입을 진행해 주세요.</p>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-sm font-semibold">
+        <button id="tab-login" type="button" class="py-3 text-indigo-600 bg-white border-b-2 border-indigo-600 transition cursor-pointer">
+          로그인
+        </button>
+        <button id="tab-signup" type="button" class="py-3 text-slate-500 hover:text-slate-700 border-b-2 border-transparent transition cursor-pointer">
+          회원가입
+        </button>
+      </div>
+
+      <div class="p-6">
+        <!-- Login Form -->
+        <form id="form-login" class="space-y-4">
+          <div>
+            <label for="login-id" class="block text-xs font-semibold text-slate-700 mb-1.5">아이디</label>
+            <input id="login-id" type="text" required autocomplete="username" placeholder="아이디를 입력하세요"
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="login-pw" class="block text-xs font-semibold text-slate-700 mb-1.5">비밀번호</label>
+            <div class="relative">
+              <input id="login-pw" type="password" required autocomplete="current-password" placeholder="비밀번호를 입력하세요"
+                class="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" id="toggle-login-pw" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <p id="login-error-msg" class="hidden text-xs text-rose-600 font-medium"></p>
+          <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer">
+            로그인
+          </button>
+        </form>
+
+        <!-- Signup Form -->
+        <form id="form-signup" class="hidden space-y-3.5">
+          <div>
+            <label for="signup-id" class="block text-xs font-semibold text-slate-700 mb-1.5">아이디 <span class="text-rose-500">*</span></label>
+            <input id="signup-id" type="text" required minlength="2" maxlength="30" autocomplete="username" placeholder="사용할 아이디 (2자 이상)"
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="signup-name" class="block text-xs font-semibold text-slate-700 mb-1.5">이름 / 닉네임 <span class="text-rose-500">*</span></label>
+            <input id="signup-name" type="text" required maxlength="30" placeholder="게시글에 표시될 이름"
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="signup-pw" class="block text-xs font-semibold text-slate-700 mb-1.5">비밀번호 <span class="text-rose-500">*</span></label>
+            <div class="relative">
+              <input id="signup-pw" type="password" required minlength="4" autocomplete="new-password" placeholder="4자 이상 입력"
+                class="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" id="toggle-signup-pw" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="signup-pw-confirm" class="block text-xs font-semibold text-slate-700 mb-1.5">비밀번호 확인 <span class="text-rose-500">*</span></label>
+            <input id="signup-pw-confirm" type="password" required minlength="4" autocomplete="new-password" placeholder="비밀번호를 다시 입력하세요"
+              class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <p id="signup-error-msg" class="hidden text-xs text-rose-600 font-medium"></p>
+          <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer">
+            회원가입 완료
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Screen (Hidden until authenticated) -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+
   <!-- Top Navigation -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
@@ -44,6 +128,10 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <span id="current-user-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg">
+          <i data-lucide="user" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span id="current-user-label"></span>
+        </span>
         <button id="btn-export" type="button" title="게시글 데이터 백업(JSON)"
           class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
           <i data-lucide="download" class="w-4 h-4"></i>
@@ -59,6 +147,11 @@
           class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition cursor-pointer">
           <i data-lucide="pen-square" class="w-4 h-4"></i>
           <span>글쓰기</span>
+        </button>
+        <button id="btn-logout" type="button" title="로그아웃"
+          class="inline-flex items-center gap-1 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 rounded-lg transition cursor-pointer">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">로그아웃</span>
         </button>
       </div>
     </div>
@@ -324,12 +417,18 @@
     </div>
   </div>
 
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
 
   <script>
     (function () {
       const STORAGE_KEY = 'secret_bulletin_board_v1';
+      const USERS_KEY = 'secret_bulletin_users_v1';
+      const SESSION_KEY = 'secret_bulletin_session_v1';
+      let users = [];
+      let currentUser = null;
       const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB per file for LocalStorage safety
 
       let posts = [];
@@ -677,6 +776,9 @@
         } else {
           document.getElementById('editor-modal-title').textContent = '새 글 작성';
           formEditor.reset();
+          if (currentUser) {
+            document.getElementById('editor-author').value = currentUser.name;
+          }
           pwInput.required = true;
           pwLabel.innerHTML = '열람 및 수정용 암호 설정 <span class="text-rose-500">*</span>';
           pwHelp.textContent = '글을 열람하거나 수정·삭제할 때 이 암호가 필요합니다.';
@@ -985,7 +1087,181 @@
         }
       });
 
-      initData();
+      const authScreen = document.getElementById('auth-screen');
+      const appScreen = document.getElementById('app-screen');
+      const tabLogin = document.getElementById('tab-login');
+      const tabSignup = document.getElementById('tab-signup');
+      const formLogin = document.getElementById('form-login');
+      const formSignup = document.getElementById('form-signup');
+      const loginErrorMsg = document.getElementById('login-error-msg');
+      const signupErrorMsg = document.getElementById('signup-error-msg');
+
+      function switchAuthTab(tab) {
+        loginErrorMsg.classList.add('hidden');
+        signupErrorMsg.classList.add('hidden');
+        if (tab === 'login') {
+          tabLogin.className = 'py-3 text-indigo-600 bg-white border-b-2 border-indigo-600 transition cursor-pointer';
+          tabSignup.className = 'py-3 text-slate-500 hover:text-slate-700 border-b-2 border-transparent transition cursor-pointer';
+          formLogin.classList.remove('hidden');
+          formSignup.classList.add('hidden');
+        } else {
+          tabSignup.className = 'py-3 text-indigo-600 bg-white border-b-2 border-indigo-600 transition cursor-pointer';
+          tabLogin.className = 'py-3 text-slate-500 hover:text-slate-700 border-b-2 border-transparent transition cursor-pointer';
+          formSignup.classList.remove('hidden');
+          formLogin.classList.add('hidden');
+        }
+      }
+
+      tabLogin.addEventListener('click', () => switchAuthTab('login'));
+      tabSignup.addEventListener('click', () => switchAuthTab('signup'));
+
+      document.getElementById('toggle-login-pw').addEventListener('click', () => {
+        const el = document.getElementById('login-pw');
+        el.type = el.type === 'password' ? 'text' : 'password';
+      });
+      document.getElementById('toggle-signup-pw').addEventListener('click', () => {
+        const el = document.getElementById('signup-pw');
+        el.type = el.type === 'password' ? 'text' : 'password';
+      });
+
+      function saveUsers() {
+        try {
+          localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        } catch (e) {}
+      }
+
+      function enterApp(user) {
+        currentUser = user;
+        try {
+          localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id, name: user.name }));
+        } catch (e) {}
+        document.getElementById('current-user-label').textContent = `${user.name} (${user.id})`;
+        authScreen.classList.add('hidden');
+        appScreen.classList.remove('hidden');
+        initData();
+      }
+
+      function logoutApp() {
+        currentUser = null;
+        unlockedIds.clear();
+        try {
+          localStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
+        modalView.classList.add('hidden');
+        modalEditor.classList.add('hidden');
+        modalPw.classList.add('hidden');
+        modalConfirmDelete.classList.add('hidden');
+        appScreen.classList.add('hidden');
+        authScreen.classList.remove('hidden');
+        formLogin.reset();
+        switchAuthTab('login');
+        lucide.createIcons();
+        showToast('로그아웃되었습니다.', 'info');
+      }
+
+      document.getElementById('btn-logout').addEventListener('click', logoutApp);
+
+      formLogin.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        loginErrorMsg.classList.add('hidden');
+        const id = document.getElementById('login-id').value.trim();
+        const pw = document.getElementById('login-pw').value;
+        const user = users.find(u => u.id.toLowerCase() === id.toLowerCase());
+        if (!user) {
+          loginErrorMsg.textContent = '존재하지 않는 아이디입니다.';
+          loginErrorMsg.classList.remove('hidden');
+          return;
+        }
+        const pwHash = await hashPassword(pw);
+        if (pwHash !== user.passwordHash) {
+          loginErrorMsg.textContent = '비밀번호가 일치하지 않습니다.';
+          loginErrorMsg.classList.remove('hidden');
+          return;
+        }
+        showToast(`${user.name}님, 환영합니다!`, 'success');
+        enterApp(user);
+      });
+
+      formSignup.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        signupErrorMsg.classList.add('hidden');
+        const id = document.getElementById('signup-id').value.trim();
+        const name = document.getElementById('signup-name').value.trim();
+        const pw = document.getElementById('signup-pw').value;
+        const pwConfirm = document.getElementById('signup-pw-confirm').value;
+
+        if (id.length < 2) {
+          signupErrorMsg.textContent = '아이디는 2자 이상 입력해 주세요.';
+          signupErrorMsg.classList.remove('hidden');
+          return;
+        }
+        if (users.some(u => u.id.toLowerCase() === id.toLowerCase())) {
+          signupErrorMsg.textContent = '이미 사용 중인 아이디입니다.';
+          signupErrorMsg.classList.remove('hidden');
+          return;
+        }
+        if (pw.length < 4) {
+          signupErrorMsg.textContent = '비밀번호는 4자 이상 입력해 주세요.';
+          signupErrorMsg.classList.remove('hidden');
+          return;
+        }
+        if (pw !== pwConfirm) {
+          signupErrorMsg.textContent = '비밀번호 확인이 일치하지 않습니다.';
+          signupErrorMsg.classList.remove('hidden');
+          return;
+        }
+
+        const newUser = {
+          id,
+          name,
+          passwordHash: await hashPassword(pw),
+          createdAt: new Date().toISOString()
+        };
+        users.push(newUser);
+        saveUsers();
+        formSignup.reset();
+        showToast('회원가입이 완료되어 자동 로그인됩니다.', 'success');
+        enterApp(newUser);
+      });
+
+      async function initAuth() {
+        let loadedUsers = null;
+        try {
+          const raw = localStorage.getItem(USERS_KEY);
+          if (raw) loadedUsers = JSON.parse(raw);
+        } catch (e) {}
+
+        if (Array.isArray(loadedUsers) && loadedUsers.length > 0) {
+          users = loadedUsers;
+        } else {
+          users = [
+            {
+              id: 'admin',
+              name: '관리자',
+              passwordHash: await hashPassword('1234'),
+              createdAt: new Date().toISOString()
+            }
+          ];
+          saveUsers();
+        }
+
+        let savedSession = null;
+        try {
+          const rawSess = localStorage.getItem(SESSION_KEY);
+          if (rawSess) savedSession = JSON.parse(rawSess);
+        } catch (e) {}
+
+        if (savedSession && savedSession.id) {
+          const matched = users.find(u => u.id === savedSession.id);
+          if (matched) {
+            enterApp(matched);
+            return;
+          }
+        }
+        lucide.createIcons();
+      }
+
+      initAuth();
     })();
   </script>
 </body>
