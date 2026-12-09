@@ -39,6 +39,15 @@
         </div>
         <h1 class="text-xl font-bold text-slate-900">시크릿 게시판</h1>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">게시판 이용을 위해 로그인 또는 회원가입을 진행해 주세요.</p>
+        <div class="mt-3 flex items-center justify-center gap-2">
+          <span id="auth-sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+            로컬 저장 모드
+          </span>
+          <button id="btn-open-cloud-auth" type="button" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 underline cursor-pointer">
+            클라우드 DB 설정
+          </button>
+        </div>
       </div>
 
       <!-- Auth Tabs -->
@@ -70,7 +79,7 @@
             </div>
           </div>
           <p id="login-error-msg" class="hidden text-xs text-rose-600 font-medium"></p>
-          <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer">
+          <button id="btn-login-submit" type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer">
             로그인
           </button>
         </form>
@@ -103,7 +112,7 @@
               class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <p id="signup-error-msg" class="hidden text-xs text-rose-600 font-medium"></p>
-          <button type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer">
+          <button id="btn-signup-submit" type="submit" class="w-full py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition cursor-pointer">
             회원가입 완료
           </button>
         </form>
@@ -114,118 +123,213 @@
   <!-- Main App Screen (Hidden until authenticated) -->
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
 
-  <!-- Top Navigation -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <i data-lucide="shield-check" class="w-5 h-5"></i>
+    <!-- Top Navigation -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">시크릿 게시판</h1>
+              <span id="app-sync-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+                로컬 모드
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 hidden sm:block">암호 보호 열람 · 파일 첨부 · 실시간 검색</p>
+          </div>
         </div>
-        <div class="min-w-0">
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">시크릿 게시판</h1>
-          <p class="text-xs text-slate-500 hidden sm:block">암호 보호 열람 · 파일 첨부 · 실시간 검색</p>
-        </div>
-      </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <span id="current-user-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg">
-          <i data-lucide="user" class="w-3.5 h-3.5 text-indigo-600"></i>
-          <span id="current-user-label"></span>
-        </span>
-        <button id="btn-export" type="button" title="게시글 데이터 백업(JSON)"
-          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
-          <i data-lucide="download" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">백업</span>
-        </button>
-        <label for="input-import" title="백업 파일 불러오기(JSON)"
-          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
-          <i data-lucide="upload" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">복원</span>
-          <input id="input-import" type="file" accept=".json,application/json" class="hidden" />
-        </label>
-        <button id="btn-new-post" type="button"
-          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition cursor-pointer">
-          <i data-lucide="pen-square" class="w-4 h-4"></i>
-          <span>글쓰기</span>
-        </button>
-        <button id="btn-logout" type="button" title="로그아웃"
-          class="inline-flex items-center gap-1 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 rounded-lg transition cursor-pointer">
-          <i data-lucide="log-out" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">로그아웃</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Content -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-
-    <!-- Demo / Storage Notice -->
-    <div id="info-banner" class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 sm:p-4 flex items-start justify-between gap-3">
-      <div class="flex items-start gap-2.5 text-xs sm:text-sm text-indigo-900 leading-relaxed">
-        <i data-lucide="info" class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5"></i>
-        <div>
-          <span class="font-semibold">안내:</span> 모든 글은 등록 시 설정한 암호로 보호되며, 열람·수정·삭제 시 암호 확인이 필요합니다. 샘플 게시글의 테스트 암호는 <code class="px-1.5 py-0.5 bg-white border border-indigo-200 rounded text-indigo-700 font-semibold">1234</code>입니다. (데이터는 현재 브라우저에 자동 저장됩니다.)
-        </div>
-      </div>
-      <button id="btn-close-banner" type="button" class="text-indigo-500 hover:text-indigo-700 p-1 rounded-lg shrink-0 cursor-pointer" aria-label="안내 닫기">
-        <i data-lucide="x" class="w-4 h-4"></i>
-      </button>
-    </div>
-
-    <!-- Search & Filter Bar -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-      <div class="flex flex-col sm:flex-row gap-3">
-        <div class="relative flex-1">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="search-input" type="text" placeholder="제목, 작성자, 첨부파일명으로 검색..."
-            class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
-          <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer" aria-label="검색어 지우기">
-            <i data-lucide="x-circle" class="w-4 h-4"></i>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <span id="current-user-badge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 rounded-lg">
+            <i data-lucide="user" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span id="current-user-label"></span>
+          </span>
+          <button id="btn-change-pw" type="button" title="비밀번호 변경"
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+            <span class="hidden lg:inline">암호 변경</span>
+          </button>
+          <button id="btn-open-cloud" type="button" title="클라우드 DB 연결 설정"
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+            <i data-lucide="cloud" class="w-4 h-4"></i>
+            <span class="hidden lg:inline">DB 설정</span>
+          </button>
+          <button id="btn-refresh-posts" type="button" title="새로고침"
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-export" type="button" title="게시글 데이터 백업(JSON)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span class="hidden xl:inline">백업</span>
+          </button>
+          <label for="input-import" title="백업 파일 불러오기(JSON)"
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span class="hidden xl:inline">복원</span>
+            <input id="input-import" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button id="btn-new-post" type="button"
+            class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition cursor-pointer">
+            <i data-lucide="pen-square" class="w-4 h-4"></i>
+            <span>글쓰기</span>
+          </button>
+          <button id="btn-logout" type="button" title="로그아웃"
+            class="inline-flex items-center gap-1 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 rounded-lg transition cursor-pointer">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">로그아웃</span>
           </button>
         </div>
-        <div class="flex items-center gap-2">
-          <select id="category-filter"
-            class="px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 cursor-pointer">
-            <option value="all">전체 분류</option>
-            <option value="공지">공지</option>
-            <option value="일반">일반</option>
-            <option value="자료">자료</option>
-            <option value="문의">문의</option>
-          </select>
-          <select id="sort-select"
-            class="px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 cursor-pointer">
-            <option value="newest">최신순</option>
-            <option value="oldest">오래된순</option>
-            <option value="title">제목순</option>
-          </select>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+      <!-- Demo / Storage Notice -->
+      <div id="info-banner" class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 sm:p-4 flex items-start justify-between gap-3">
+        <div class="flex items-start gap-2.5 text-xs sm:text-sm text-indigo-900 leading-relaxed">
+          <i data-lucide="info" class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5"></i>
+          <div id="info-banner-text">
+            <span class="font-semibold">안내:</span> 모든 글은 등록 시 설정한 암호로 보호됩니다. 다른 PC에서도 글을 공유하려면 상단 <strong>DB 설정</strong>에서 무료 Supabase 연결 정보를 등록해 주세요.
+          </div>
         </div>
+        <button id="btn-close-banner" type="button" class="text-indigo-500 hover:text-indigo-700 p-1 rounded-lg shrink-0 cursor-pointer" aria-label="안내 닫기">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
       </div>
 
-      <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
-        <span id="post-count-label">총 0개의 게시글</span>
-        <span class="flex items-center gap-1">
-          <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400"></i>
-          잠긴 글은 제목·작성자만 검색됩니다
-        </span>
-      </div>
-    </section>
+      <!-- Search & Filter Bar -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="search-input" type="text" placeholder="제목, 작성자, 첨부파일명으로 검색..."
+              class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+            <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer" aria-label="검색어 지우기">
+              <i data-lucide="x-circle" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="category-filter"
+              class="px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 cursor-pointer">
+              <option value="all">전체 분류</option>
+              <option value="공지">공지</option>
+              <option value="일반">일반</option>
+              <option value="자료">자료</option>
+              <option value="문의">문의</option>
+            </select>
+            <select id="sort-select"
+              class="px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 cursor-pointer">
+              <option value="newest">최신순</option>
+              <option value="oldest">오래된순</option>
+              <option value="title">제목순</option>
+            </select>
+          </div>
+        </div>
 
-    <!-- Post List -->
-    <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-      <div id="post-list" class="divide-y divide-slate-100">
-        <!-- Rendered by JS -->
-      </div>
-    </section>
-  </main>
+        <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
+          <span id="post-count-label">총 0개의 게시글</span>
+          <span class="flex items-center gap-1">
+            <i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400"></i>
+            잠긴 글은 제목·작성자만 검색됩니다
+          </span>
+        </div>
+      </section>
 
-  <!-- Footer -->
-  <footer class="border-t border-slate-200 bg-white mt-8">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>시크릿 게시판 · HTML 단일 파일 웹앱</span>
-      <span>브라우저 로컬 저장소(LocalStorage) 기반 · 상단 백업/복원으로 데이터 이동 가능</span>
+      <!-- Post List -->
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div id="post-list" class="divide-y divide-slate-100">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white mt-8">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <span>시크릿 게시판 · HTML 단일 파일 웹앱</span>
+        <span id="footer-storage-status">로컬 저장소(LocalStorage) 또는 Supabase 클라우드 DB 지원</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Modal: Cloud DB (Supabase) Setup -->
+  <div id="modal-cloud" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl max-h-[92vh] flex flex-col fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="cloud" class="w-4 h-4"></i>
+          </div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">다른 PC와 실시간 공유 (Supabase 설정)</h2>
+        </div>
+        <button id="btn-close-cloud" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 text-sm">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs text-slate-700 leading-relaxed">
+          <p class="font-bold text-slate-900 text-sm">1단계: 무료 Supabase 테이블 생성</p>
+          <p>Supabase(supabase.com)에서 무료 프로젝트를 만든 뒤 <strong>SQL Editor</strong>에 아래 코드를 붙여넣고 <strong>Run</strong>을 누르세요.</p>
+          <div class="relative">
+            <pre id="sql-snippet" class="bg-slate-900 text-slate-100 p-3 rounded-lg overflow-x-auto text-[11px] leading-relaxed">create table if not exists board_users (
+  id text primary key,
+  name text not null,
+  password_hash text not null,
+  created_at timestamptz default now()
+);
+
+create table if not exists board_posts (
+  id text primary key,
+  category text not null,
+  title text not null,
+  author text not null,
+  content text not null,
+  password_hash text not null,
+  attachments jsonb default '[]'::jsonb,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+alter table board_users disable row level security;
+alter table board_posts disable row level security;</pre>
+            <button id="btn-copy-sql" type="button" class="absolute top-2 right-2 px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-white text-[11px] rounded-md cursor-pointer">
+              SQL 복사
+            </button>
+          </div>
+        </div>
+
+        <form id="form-cloud" class="space-y-3.5">
+          <p class="font-bold text-slate-900 text-sm">2단계: Project URL 및 Anon Key 입력</p>
+          <p class="text-xs text-slate-500">Supabase 대시보드 → <strong>Project Settings</strong> → <strong>API</strong>에서 확인할 수 있습니다. 모든 PC에 자동 적용하려면 HTML 파일 상단의 <code class="px-1 bg-slate-100 rounded">DEFAULT_SUPABASE_URL</code>, <code class="px-1 bg-slate-100 rounded">DEFAULT_SUPABASE_ANON_KEY</code>에도 같은 값을 넣어 GitHub에 올려주세요.</p>
+          <div>
+            <label for="cloud-url" class="block text-xs font-semibold text-slate-700 mb-1">Project URL</label>
+            <input id="cloud-url" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co"
+              class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="cloud-key" class="block text-xs font-semibold text-slate-700 mb-1">Anon Public Key</label>
+            <input id="cloud-key" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+              class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="flex items-center justify-between pt-2 gap-2">
+            <button id="btn-disconnect-cloud" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer">
+              로컬 모드로 전환
+            </button>
+            <div class="flex items-center gap-2">
+              <button id="btn-cancel-cloud" type="button" class="px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">닫기</button>
+              <button type="submit" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition cursor-pointer">연결 저장</button>
+            </div>
+          </div>
+        </form>
+      </div>
     </div>
-  </footer>
+  </div>
 
   <!-- Modal: Password Prompt -->
   <div id="modal-password" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
@@ -417,6 +521,48 @@
     </div>
   </div>
 
+  <!-- Modal: Change Account Password -->
+  <div id="modal-change-pw" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+          </div>
+          <h2 class="text-base font-bold text-slate-900">계정 비밀번호 변경</h2>
+        </div>
+        <button id="btn-close-cpw" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-change-pw" class="space-y-3.5">
+        <div>
+          <label for="cpw-current" class="block text-xs font-semibold text-slate-700 mb-1">현재 비밀번호</label>
+          <input id="cpw-current" type="password" required autocomplete="current-password" placeholder="현재 비밀번호 입력"
+            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="cpw-new" class="block text-xs font-semibold text-slate-700 mb-1">새 비밀번호 (4자 이상)</label>
+          <div class="relative">
+            <input id="cpw-new" type="password" required minlength="4" autocomplete="new-password" placeholder="새 비밀번호 입력"
+              class="w-full px-3.5 py-2.5 pr-10 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" id="toggle-cpw-new" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="cpw-confirm" class="block text-xs font-semibold text-slate-700 mb-1">새 비밀번호 확인</label>
+          <input id="cpw-confirm" type="password" required minlength="4" autocomplete="new-password" placeholder="새 비밀번호 다시 입력"
+            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <p id="cpw-error-msg" class="hidden text-xs text-rose-600 font-medium"></p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="btn-cancel-cpw" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">취소</button>
+          <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition cursor-pointer">변경 저장</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Toast Notification -->
@@ -424,19 +570,98 @@
 
   <script>
     (function () {
+      // =========================================================================
+      // [중요] 모든 PC에서 같은 게시판을 공유하려면 아래 두 값에 Supabase 정보를 입력하세요.
+      // 비워두면 현재 브라우저의 로컬 저장소(LocalStorage) 모드로 동작합니다.
+      // =========================================================================
+      const DEFAULT_ADMIN_PASSWORD = '1234'; // 초기 관리자(admin) 비밀번호
+      const DEFAULT_SUPABASE_URL = '';
+      const DEFAULT_SUPABASE_ANON_KEY = '';
+
       const STORAGE_KEY = 'secret_bulletin_board_v1';
       const USERS_KEY = 'secret_bulletin_users_v1';
       const SESSION_KEY = 'secret_bulletin_session_v1';
-      let users = [];
-      let currentUser = null;
-      const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB per file for LocalStorage safety
+      const CLOUD_CFG_KEY = 'secret_bulletin_cloud_cfg_v1';
+      const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
       let posts = [];
-      let unlockedIds = new Set(); // Unlocked in current session
+      let users = [];
+      let currentUser = null;
+      let unlockedIds = new Set();
       let activePostId = null;
       let editingPostId = null;
-      let pendingPwAction = null; // { postId, mode: 'view' | 'edit' | 'delete' }
+      let pendingPwAction = null;
       let draftAttachments = [];
+
+      // Cloud Config
+      function getCloudConfig() {
+        if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_ANON_KEY) {
+          return {
+            url: DEFAULT_SUPABASE_URL.replace(/\/+$/, ''),
+            key: DEFAULT_SUPABASE_ANON_KEY.trim()
+          };
+        }
+        try {
+          const raw = localStorage.getItem(CLOUD_CFG_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.url && parsed.key) {
+              return { url: parsed.url.replace(/\/+$/, ''), key: parsed.key.trim() };
+            }
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function isCloudEnabled() {
+        return !!getCloudConfig();
+      }
+
+      async function supabaseRequest(table, method = 'GET', body = null, query = '') {
+        const cfg = getCloudConfig();
+        if (!cfg) throw new Error('Cloud DB not configured');
+        const url = `${cfg.url}/rest/v1/${table}${query}`;
+        const headers = {
+          'apikey': cfg.key,
+          'Authorization': `Bearer ${cfg.key}`,
+          'Content-Type': 'application/json'
+        };
+        if (method === 'POST' || method === 'PATCH') {
+          headers['Prefer'] = 'return=representation';
+        }
+        const res = await fetch(url, {
+          method,
+          headers,
+          body: body ? JSON.stringify(body) : undefined
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`DB 오류 (${res.status}): ${errText}`);
+        }
+        if (res.status === 204) return null;
+        return await res.json();
+      }
+
+      function updateSyncBadges() {
+        const cloud = isCloudEnabled();
+        const authBadge = document.getElementById('auth-sync-badge');
+        const appBadge = document.getElementById('app-sync-badge');
+        const bannerText = document.getElementById('info-banner-text');
+
+        if (cloud) {
+          authBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          authBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>클라우드 동기화 연결됨';
+          appBadge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          appBadge.textContent = '클라우드 공유 중';
+          bannerText.innerHTML = '<span class="font-semibold">클라우드 동기화 활성화:</span> 작성한 글과 회원 정보는 Supabase에 저장되어 다른 PC에서도 동일하게 조회됩니다.';
+        } else {
+          authBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600';
+          authBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>로컬 저장 모드';
+          appBadge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600';
+          appBadge.textContent = '로컬 모드';
+          bannerText.innerHTML = '<span class="font-semibold">안내:</span> 현재는 이 브라우저에만 저장됩니다. 다른 PC에서도 글을 공유하려면 상단 <strong>DB 설정</strong>에서 무료 Supabase 연결 정보를 등록해 주세요.';
+        }
+      }
 
       // DOM Elements
       const elPostList = document.getElementById('post-list');
@@ -447,6 +672,8 @@
       const elSortSelect = document.getElementById('sort-select');
 
       // Modals
+      const modalCloud = document.getElementById('modal-cloud');
+      const formCloud = document.getElementById('form-cloud');
       const modalPw = document.getElementById('modal-password');
       const formPw = document.getElementById('form-password');
       const inputVerifyPw = document.getElementById('input-verify-pw');
@@ -459,7 +686,17 @@
       const formEditor = document.getElementById('form-editor');
       const modalConfirmDelete = document.getElementById('modal-confirm-delete');
 
-      // Hash utility (SHA-256 via Web Crypto with deterministic fallback)
+      // Auth Elements
+      const authScreen = document.getElementById('auth-screen');
+      const appScreen = document.getElementById('app-screen');
+      const tabLogin = document.getElementById('tab-login');
+      const tabSignup = document.getElementById('tab-signup');
+      const formLogin = document.getElementById('form-login');
+      const formSignup = document.getElementById('form-signup');
+      const loginErrorMsg = document.getElementById('login-error-msg');
+      const signupErrorMsg = document.getElementById('signup-error-msg');
+
+      // Hash utility
       async function hashPassword(password) {
         if (window.crypto && window.crypto.subtle) {
           try {
@@ -468,9 +705,7 @@
             return Array.from(new Uint8Array(buf))
               .map(b => b.toString(16).padStart(2, '0'))
               .join('');
-          } catch (e) {
-            // fallback below
-          }
+          } catch (e) {}
         }
         let h = 2166136261;
         for (let i = 0; i < password.length; i++) {
@@ -495,7 +730,7 @@
           toast.style.opacity = '0';
           toast.style.transition = 'opacity 0.2s ease';
           setTimeout(() => toast.remove(), 200);
-        }, 2600);
+        }, 2800);
       }
 
       function formatBytes(bytes) {
@@ -525,7 +760,7 @@
           .replace(/'/g, '&#39;');
       }
 
-      function savePosts() {
+      function saveLocalPosts() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
           return true;
@@ -535,7 +770,38 @@
         }
       }
 
-      async function initData() {
+      function saveLocalUsers() {
+        try {
+          localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        } catch (e) {}
+      }
+
+      function normalizePostFromCloud(row) {
+        return {
+          id: row.id,
+          category: row.category || '일반',
+          title: row.title,
+          author: row.author,
+          content: row.content,
+          passwordHash: row.password_hash,
+          attachments: Array.isArray(row.attachments) ? row.attachments : [],
+          createdAt: row.created_at,
+          updatedAt: row.updated_at || row.created_at
+        };
+      }
+
+      async function loadPostsData() {
+        if (isCloudEnabled()) {
+          try {
+            const rows = await supabaseRequest('board_posts', 'GET', null, '?select=*&order=created_at.desc');
+            posts = (rows || []).map(normalizePostFromCloud);
+            renderList();
+            return;
+          } catch (e) {
+            showToast('클라우드 게시글 불러오기 실패: ' + e.message, 'error');
+          }
+        }
+
         let loaded = null;
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -568,20 +834,9 @@
               ],
               createdAt: new Date(Date.now() - 3600 * 1000 * 5).toISOString(),
               updatedAt: new Date(Date.now() - 3600 * 1000 * 5).toISOString()
-            },
-            {
-              id: 'post_' + Date.now() + '_2',
-              category: '자료',
-              title: '2026년 프로젝트 회의록 공유 (샘플 암호: 1234)',
-              author: '김서연',
-              content: '이번 주 진행한 프로젝트 킥오프 회의록입니다.\n수정이나 삭제가 필요할 경우 우측 하단 버튼을 이용해 주세요.',
-              passwordHash: defaultHash,
-              attachments: [],
-              createdAt: new Date(Date.now() - 3600 * 1000 * 2).toISOString(),
-              updatedAt: new Date(Date.now() - 3600 * 1000 * 2).toISOString()
             }
           ];
-          savePosts();
+          saveLocalPosts();
         }
         renderList();
       }
@@ -678,7 +933,7 @@
         lucide.createIcons();
       }
 
-      // Open Password Prompt
+      // Password Prompt
       function requestPassword(postId, mode) {
         pendingPwAction = { postId, mode };
         inputVerifyPw.value = '';
@@ -825,7 +1080,6 @@
         }
       });
 
-      // Search & Filter
       elSearchInput.addEventListener('input', () => {
         elBtnClearSearch.classList.toggle('hidden', !elSearchInput.value);
         renderList();
@@ -838,9 +1092,80 @@
       elCategoryFilter.addEventListener('change', renderList);
       elSortSelect.addEventListener('change', renderList);
 
-      // Banner close
       document.getElementById('btn-close-banner').addEventListener('click', () => {
         document.getElementById('info-banner').classList.add('hidden');
+      });
+
+      document.getElementById('btn-refresh-posts').addEventListener('click', async () => {
+        await loadPostsData();
+        showToast('게시글 목록을 새로고침했습니다.', 'info');
+      });
+
+      // Cloud Config Modal
+      function openCloudModal() {
+        const cfg = getCloudConfig();
+        document.getElementById('cloud-url').value = cfg ? cfg.url : '';
+        document.getElementById('cloud-key').value = cfg ? cfg.key : '';
+        modalCloud.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      document.getElementById('btn-open-cloud').addEventListener('click', openCloudModal);
+      document.getElementById('btn-open-cloud-auth').addEventListener('click', openCloudModal);
+
+      const closeCloudModal = () => modalCloud.classList.add('hidden');
+      document.getElementById('btn-close-cloud').addEventListener('click', closeCloudModal);
+      document.getElementById('btn-cancel-cloud').addEventListener('click', closeCloudModal);
+
+      document.getElementById('btn-copy-sql').addEventListener('click', () => {
+        const sql = document.getElementById('sql-snippet').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(sql).then(() => showToast('SQL이 복사되었습니다.', 'success'));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = sql;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('SQL이 복사되었습니다.', 'success');
+        }
+      });
+
+      formCloud.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const url = document.getElementById('cloud-url').value.trim().replace(/\/+$/, '');
+        const key = document.getElementById('cloud-key').value.trim();
+        if (!url || !key) {
+          showToast('Project URL과 Anon Key를 모두 입력하세요.', 'error');
+          return;
+        }
+        try {
+          localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ url, key }));
+          await supabaseRequest('board_posts', 'GET', null, '?select=id&limit=1');
+          updateSyncBadges();
+          closeCloudModal();
+          showToast('Supabase 클라우드 DB에 연결되었습니다!', 'success');
+          if (currentUser) {
+            await loadPostsData();
+          }
+        } catch (err) {
+          localStorage.removeItem(CLOUD_CFG_KEY);
+          updateSyncBadges();
+          showToast('연결 실패: ' + err.message, 'error');
+        }
+      });
+
+      document.getElementById('btn-disconnect-cloud').addEventListener('click', async () => {
+        try {
+          localStorage.removeItem(CLOUD_CFG_KEY);
+        } catch (e) {}
+        updateSyncBadges();
+        closeCloudModal();
+        showToast('로컬 저장 모드로 전환되었습니다.', 'info');
+        if (currentUser) {
+          await loadPostsData();
+        }
       });
 
       // Password Modal submit
@@ -874,7 +1199,6 @@
         }
       });
 
-      // Close Password Modal
       const closePwModal = () => {
         modalPw.classList.add('hidden');
         pendingPwAction = null;
@@ -882,7 +1206,6 @@
       document.getElementById('btn-close-pw').addEventListener('click', closePwModal);
       document.getElementById('btn-cancel-pw').addEventListener('click', closePwModal);
 
-      // Toggle Password Visibility
       document.getElementById('toggle-verify-pw').addEventListener('click', () => {
         inputVerifyPw.type = inputVerifyPw.type === 'password' ? 'text' : 'password';
       });
@@ -911,15 +1234,24 @@
         modalConfirmDelete.classList.remove('hidden');
       });
 
-      // Delete Confirmation
       document.getElementById('btn-cancel-delete').addEventListener('click', () => {
         modalConfirmDelete.classList.add('hidden');
       });
-      document.getElementById('btn-confirm-delete').addEventListener('click', () => {
+
+      document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
         if (!activePostId) return;
-        posts = posts.filter(p => p.id !== activePostId);
-        unlockedIds.delete(activePostId);
-        savePosts();
+        const targetId = activePostId;
+        if (isCloudEnabled()) {
+          try {
+            await supabaseRequest('board_posts', 'DELETE', null, `?id=eq.${encodeURIComponent(targetId)}`);
+          } catch (err) {
+            showToast('삭제 실패: ' + err.message, 'error');
+            return;
+          }
+        }
+        posts = posts.filter(p => p.id !== targetId);
+        unlockedIds.delete(targetId);
+        if (!isCloudEnabled()) saveLocalPosts();
         modalConfirmDelete.classList.add('hidden');
         modalView.classList.add('hidden');
         activePostId = null;
@@ -927,12 +1259,10 @@
         showToast('게시글이 삭제되었습니다.', 'success');
       });
 
-      // New Post button
       document.getElementById('btn-new-post').addEventListener('click', () => {
         openEditorModal(null);
       });
 
-      // Close Editor Modal
       const closeEditorModal = () => {
         modalEditor.classList.add('hidden');
         editingPostId = null;
@@ -941,7 +1271,6 @@
       document.getElementById('btn-close-editor').addEventListener('click', closeEditorModal);
       document.getElementById('btn-cancel-editor').addEventListener('click', closeEditorModal);
 
-      // File Upload handling
       document.getElementById('editor-files').addEventListener('change', (e) => {
         const files = Array.from(e.target.files || []);
         files.forEach(file => {
@@ -965,7 +1294,6 @@
         e.target.value = '';
       });
 
-      // Remove attachment from draft
       document.getElementById('editor-file-list').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-remove-att]');
         if (!btn) return;
@@ -988,23 +1316,42 @@
           return;
         }
 
+        const nowIso = new Date().toISOString();
+
         if (editingPostId) {
           const idx = posts.findIndex(p => p.id === editingPostId);
           if (idx === -1) return;
+          const newHash = password ? await hashPassword(password) : posts[idx].passwordHash;
           const updated = {
             ...posts[idx],
             category,
             author,
             title,
             content,
+            passwordHash: newHash,
             attachments: [...draftAttachments],
-            updatedAt: new Date().toISOString()
+            updatedAt: nowIso
           };
-          if (password) {
-            updated.passwordHash = await hashPassword(password);
+
+          if (isCloudEnabled()) {
+            try {
+              await supabaseRequest('board_posts', 'PATCH', {
+                category,
+                author,
+                title,
+                content,
+                password_hash: newHash,
+                attachments: updated.attachments,
+                updated_at: nowIso
+              }, `?id=eq.${encodeURIComponent(editingPostId)}`);
+            } catch (err) {
+              showToast('수정 저장 실패: ' + err.message, 'error');
+              return;
+            }
           }
+
           posts[idx] = updated;
-          if (!savePosts()) return;
+          if (!isCloudEnabled() && !saveLocalPosts()) return;
           showToast('게시글이 수정되었습니다.', 'success');
         } else {
           if (!password) {
@@ -1012,19 +1359,40 @@
             return;
           }
           const newId = 'post_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          const pwHash = await hashPassword(password);
           const newPost = {
             id: newId,
             category,
             title,
             author,
             content,
-            passwordHash: await hashPassword(password),
+            passwordHash: pwHash,
             attachments: [...draftAttachments],
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
+            createdAt: nowIso,
+            updatedAt: nowIso
           };
+
+          if (isCloudEnabled()) {
+            try {
+              await supabaseRequest('board_posts', 'POST', {
+                id: newId,
+                category,
+                title,
+                author,
+                content,
+                password_hash: pwHash,
+                attachments: newPost.attachments,
+                created_at: nowIso,
+                updated_at: nowIso
+              });
+            } catch (err) {
+              showToast('글 등록 실패: ' + err.message, 'error');
+              return;
+            }
+          }
+
           posts.unshift(newPost);
-          if (!savePosts()) {
+          if (!isCloudEnabled() && !saveLocalPosts()) {
             posts.shift();
             return;
           }
@@ -1036,7 +1404,7 @@
         renderList();
       });
 
-      // Export JSON Backup
+      // Export / Import JSON Backup
       document.getElementById('btn-export').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(posts, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -1050,18 +1418,17 @@
         showToast('게시판 데이터를 백업했습니다.', 'success');
       });
 
-      // Import JSON Backup
       document.getElementById('input-import').addEventListener('change', (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
           try {
             const parsed = JSON.parse(reader.result);
             if (!Array.isArray(parsed)) throw new Error('Invalid format');
             posts = parsed;
             unlockedIds.clear();
-            savePosts();
+            if (!isCloudEnabled()) saveLocalPosts();
             renderList();
             showToast('백업 데이터를 불러왔습니다.', 'success');
           } catch (err) {
@@ -1075,7 +1442,11 @@
       // Escape key closes open modals
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          if (!modalConfirmDelete.classList.contains('hidden')) {
+          if (!modalChangePw.classList.contains('hidden')) {
+            closeChangePwModal();
+          } else if (!modalCloud.classList.contains('hidden')) {
+            closeCloudModal();
+          } else if (!modalConfirmDelete.classList.contains('hidden')) {
             modalConfirmDelete.classList.add('hidden');
           } else if (!modalPw.classList.contains('hidden')) {
             closePwModal();
@@ -1087,15 +1458,7 @@
         }
       });
 
-      const authScreen = document.getElementById('auth-screen');
-      const appScreen = document.getElementById('app-screen');
-      const tabLogin = document.getElementById('tab-login');
-      const tabSignup = document.getElementById('tab-signup');
-      const formLogin = document.getElementById('form-login');
-      const formSignup = document.getElementById('form-signup');
-      const loginErrorMsg = document.getElementById('login-error-msg');
-      const signupErrorMsg = document.getElementById('signup-error-msg');
-
+      // Auth Logic
       function switchAuthTab(tab) {
         loginErrorMsg.classList.add('hidden');
         signupErrorMsg.classList.add('hidden');
@@ -1124,13 +1487,7 @@
         el.type = el.type === 'password' ? 'text' : 'password';
       });
 
-      function saveUsers() {
-        try {
-          localStorage.setItem(USERS_KEY, JSON.stringify(users));
-        } catch (e) {}
-      }
-
-      function enterApp(user) {
+      async function enterApp(user) {
         currentUser = user;
         try {
           localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id, name: user.name }));
@@ -1138,7 +1495,8 @@
         document.getElementById('current-user-label').textContent = `${user.name} (${user.id})`;
         authScreen.classList.add('hidden');
         appScreen.classList.remove('hidden');
-        initData();
+        updateSyncBadges();
+        await loadPostsData();
       }
 
       function logoutApp() {
@@ -1161,11 +1519,47 @@
 
       document.getElementById('btn-logout').addEventListener('click', logoutApp);
 
+      async function fetchUsersList() {
+        if (isCloudEnabled()) {
+          const rows = await supabaseRequest('board_users', 'GET', null, '?select=*');
+          return (rows || []).map(r => ({
+            id: r.id,
+            name: r.name,
+            passwordHash: r.password_hash,
+            createdAt: r.created_at
+          }));
+        }
+        let loadedUsers = null;
+        try {
+          const raw = localStorage.getItem(USERS_KEY);
+          if (raw) loadedUsers = JSON.parse(raw);
+        } catch (e) {}
+        if (Array.isArray(loadedUsers) && loadedUsers.length > 0) return loadedUsers;
+        const seeded = [{
+          id: 'admin',
+          name: '관리자',
+          passwordHash: await hashPassword(DEFAULT_ADMIN_PASSWORD),
+          createdAt: new Date().toISOString()
+        }];
+        users = seeded;
+        saveLocalUsers();
+        return seeded;
+      }
+
       formLogin.addEventListener('submit', async (e) => {
         e.preventDefault();
         loginErrorMsg.classList.add('hidden');
         const id = document.getElementById('login-id').value.trim();
         const pw = document.getElementById('login-pw').value;
+
+        try {
+          users = await fetchUsersList();
+        } catch (err) {
+          loginErrorMsg.textContent = '서버 연결 오류: ' + err.message;
+          loginErrorMsg.classList.remove('hidden');
+          return;
+        }
+
         const user = users.find(u => u.id.toLowerCase() === id.toLowerCase());
         if (!user) {
           loginErrorMsg.textContent = '존재하지 않는 아이디입니다.';
@@ -1179,7 +1573,7 @@
           return;
         }
         showToast(`${user.name}님, 환영합니다!`, 'success');
-        enterApp(user);
+        await enterApp(user);
       });
 
       formSignup.addEventListener('submit', async (e) => {
@@ -1195,11 +1589,6 @@
           signupErrorMsg.classList.remove('hidden');
           return;
         }
-        if (users.some(u => u.id.toLowerCase() === id.toLowerCase())) {
-          signupErrorMsg.textContent = '이미 사용 중인 아이디입니다.';
-          signupErrorMsg.classList.remove('hidden');
-          return;
-        }
         if (pw.length < 4) {
           signupErrorMsg.textContent = '비밀번호는 4자 이상 입력해 주세요.';
           signupErrorMsg.classList.remove('hidden');
@@ -1211,38 +1600,53 @@
           return;
         }
 
-        const newUser = {
-          id,
-          name,
-          passwordHash: await hashPassword(pw),
-          createdAt: new Date().toISOString()
-        };
-        users.push(newUser);
-        saveUsers();
+        try {
+          users = await fetchUsersList();
+        } catch (err) {
+          signupErrorMsg.textContent = '서버 연결 오류: ' + err.message;
+          signupErrorMsg.classList.remove('hidden');
+          return;
+        }
+
+        if (users.some(u => u.id.toLowerCase() === id.toLowerCase())) {
+          signupErrorMsg.textContent = '이미 사용 중인 아이디입니다.';
+          signupErrorMsg.classList.remove('hidden');
+          return;
+        }
+
+        const pwHash = await hashPassword(pw);
+        const nowIso = new Date().toISOString();
+        const newUser = { id, name, passwordHash: pwHash, createdAt: nowIso };
+
+        if (isCloudEnabled()) {
+          try {
+            await supabaseRequest('board_users', 'POST', {
+              id,
+              name,
+              password_hash: pwHash,
+              created_at: nowIso
+            });
+          } catch (err) {
+            signupErrorMsg.textContent = '회원가입 저장 실패: ' + err.message;
+            signupErrorMsg.classList.remove('hidden');
+            return;
+          }
+        } else {
+          users.push(newUser);
+          saveLocalUsers();
+        }
+
         formSignup.reset();
         showToast('회원가입이 완료되어 자동 로그인됩니다.', 'success');
-        enterApp(newUser);
+        await enterApp(newUser);
       });
 
       async function initAuth() {
-        let loadedUsers = null;
+        updateSyncBadges();
         try {
-          const raw = localStorage.getItem(USERS_KEY);
-          if (raw) loadedUsers = JSON.parse(raw);
-        } catch (e) {}
-
-        if (Array.isArray(loadedUsers) && loadedUsers.length > 0) {
-          users = loadedUsers;
-        } else {
-          users = [
-            {
-              id: 'admin',
-              name: '관리자',
-              passwordHash: await hashPassword('1234'),
-              createdAt: new Date().toISOString()
-            }
-          ];
-          saveUsers();
+          users = await fetchUsersList();
+        } catch (e) {
+          users = [];
         }
 
         let savedSession = null;
@@ -1254,12 +1658,86 @@
         if (savedSession && savedSession.id) {
           const matched = users.find(u => u.id === savedSession.id);
           if (matched) {
-            enterApp(matched);
+            await enterApp(matched);
             return;
           }
         }
         lucide.createIcons();
       }
+
+      const modalChangePw = document.getElementById('modal-change-pw');
+      const formChangePw = document.getElementById('form-change-pw');
+      const cpwErrorMsg = document.getElementById('cpw-error-msg');
+
+      function openChangePwModal() {
+        formChangePw.reset();
+        document.getElementById('cpw-new').type = 'password';
+        cpwErrorMsg.classList.add('hidden');
+        modalChangePw.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function closeChangePwModal() {
+        modalChangePw.classList.add('hidden');
+      }
+
+      document.getElementById('btn-change-pw').addEventListener('click', openChangePwModal);
+      document.getElementById('btn-close-cpw').addEventListener('click', closeChangePwModal);
+      document.getElementById('btn-cancel-cpw').addEventListener('click', closeChangePwModal);
+      document.getElementById('toggle-cpw-new').addEventListener('click', () => {
+        const el = document.getElementById('cpw-new');
+        el.type = el.type === 'password' ? 'text' : 'password';
+      });
+
+      formChangePw.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        cpwErrorMsg.classList.add('hidden');
+        if (!currentUser) return;
+
+        const curPw = document.getElementById('cpw-current').value;
+        const newPw = document.getElementById('cpw-new').value;
+        const confirmPw = document.getElementById('cpw-confirm').value;
+
+        const curHash = await hashPassword(curPw);
+        if (curHash !== currentUser.passwordHash) {
+          cpwErrorMsg.textContent = '현재 비밀번호가 일치하지 않습니다.';
+          cpwErrorMsg.classList.remove('hidden');
+          return;
+        }
+        if (newPw.length < 4) {
+          cpwErrorMsg.textContent = '새 비밀번호는 4자 이상 입력해 주세요.';
+          cpwErrorMsg.classList.remove('hidden');
+          return;
+        }
+        if (newPw !== confirmPw) {
+          cpwErrorMsg.textContent = '새 비밀번호 확인이 일치하지 않습니다.';
+          cpwErrorMsg.classList.remove('hidden');
+          return;
+        }
+
+        const newHash = await hashPassword(newPw);
+        if (isCloudEnabled()) {
+          try {
+            await supabaseRequest('board_users', 'PATCH', {
+              password_hash: newHash
+            }, `?id=eq.${encodeURIComponent(currentUser.id)}`);
+          } catch (err) {
+            cpwErrorMsg.textContent = '비밀번호 변경 저장 실패: ' + err.message;
+            cpwErrorMsg.classList.remove('hidden');
+            return;
+          }
+        } else {
+          const idx = users.findIndex(u => u.id === currentUser.id);
+          if (idx !== -1) {
+            users[idx].passwordHash = newHash;
+            saveLocalUsers();
+          }
+        }
+
+        currentUser.passwordHash = newHash;
+        closeChangePwModal();
+        showToast('비밀번호가 성공적으로 변경되었습니다.', 'success');
+      });
 
       initAuth();
     })();
