@@ -647,6 +647,8 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
       let users = [];
       let currentUser = null;
       let unlockedIds = new Set();
+      let sessionPasswords = new Map();
+      let decryptedCache = new Map();
       let activePostId = null;
       let editingPostId = null;
       let pendingPwAction = null;
@@ -712,7 +714,7 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
           authBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>클라우드 동기화 연결됨';
           appBadge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
           appBadge.textContent = '클라우드 공유 중';
-          bannerText.innerHTML = '<span class="font-semibold">클라우드 동기화 활성화:</span> 작성한 글과 회원 정보는 Supabase에 저장되어 다른 PC에서도 동일하게 조회됩니다.';
+          bannerText.innerHTML = '<span class="font-semibold">AES-GCM 암호화 & 클라우드 동기화:</span> 본문과 첨부파일은 글 암호로 암호화되어 저장되므로 DB에서도 내용을 볼 수 없습니다.';
         } else {
           authBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600';
           authBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>로컬 저장 모드';
@@ -772,6 +774,85 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
           h = Math.imul(h, 16777619);
         }
         return 'fnv_' + (h >>> 0).toString(16);
+      }
+
+      const ENC_PREFIX = '__AES_GCM_V1__:';
+
+      function bufToB64(buf) {
+        const bytes = new Uint8Array(buf);
+        let bin = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      }
+
+      function b64ToBuf(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        return bytes.buffer;
+      }
+
+      async function deriveAesKey(password, saltBytes) {
+        const keyMaterial = await window.crypto.subtle.importKey(
+          'raw',
+          new TextEncoder().encode(password),
+          { name: 'PBKDF2' },
+          false,
+          ['deriveKey']
+        );
+        return await window.crypto.subtle.deriveKey(
+          {
+            name: 'PBKDF2',
+            salt: saltBytes,
+            iterations: 100000,
+            hash: 'SHA-256'
+          },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt', 'decrypt']
+        );
+      }
+
+      async function encryptPostPayload(payloadObj, password) {
+        if (!(window.crypto && window.crypto.subtle)) {
+          throw new Error('이 브라우저는 Web Crypto AES 암호화를 지원하지 않습니다 (HTTPS 환경 필요).');
+        }
+        const salt = window.crypto.getRandomValues(new Uint8Array(16));
+        const iv = window.crypto.getRandomValues(new Uint8Array(12));
+        const key = await deriveAesKey(password, salt);
+        const encoded = new TextEncoder().encode(JSON.stringify(payloadObj));
+        const cipherBuf = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+        return ENC_PREFIX + JSON.stringify({
+          salt: bufToB64(salt),
+          iv: bufToB64(iv),
+          ct: bufToB64(cipherBuf)
+        });
+      }
+
+      async function decryptPostPayload(rawContent, rawAttachments, password) {
+        if (typeof rawContent !== 'string' || !rawContent.startsWith(ENC_PREFIX)) {
+          return { content: rawContent || '', attachments: Array.isArray(rawAttachments) ? rawAttachments : [] };
+        }
+        if (!(window.crypto && window.crypto.subtle)) {
+          throw new Error('이 브라우저는 Web Crypto AES 복호화를 지원하지 않습니다.');
+        }
+        const parsed = JSON.parse(rawContent.slice(ENC_PREFIX.length));
+        const salt = new Uint8Array(b64ToBuf(parsed.salt));
+        const iv = new Uint8Array(b64ToBuf(parsed.iv));
+        const ct = b64ToBuf(parsed.ct);
+        const key = await deriveAesKey(password, salt);
+        const plainBuf = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+        const obj = JSON.parse(new TextDecoder().decode(plainBuf));
+        return {
+          content: obj.content || '',
+          attachments: Array.isArray(obj.attachments) ? obj.attachments : []
+        };
       }
 
       function showToast(message, type = 'info') {
@@ -911,8 +992,10 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
 
           const inTitle = post.title.toLowerCase().includes(query);
           const inAuthor = post.author.toLowerCase().includes(query);
-          const inAtt = (post.attachments || []).some(a => a.name.toLowerCase().includes(query));
-          const inContent = unlockedIds.has(post.id) && post.content.toLowerCase().includes(query);
+          const dec = decryptedCache.get(post.id);
+          const attsForSearch = dec ? dec.attachments : (post.attachments || []).filter(a => !a.encrypted);
+          const inAtt = attsForSearch.some(a => (a.name || '').toLowerCase().includes(query));
+          const inContent = unlockedIds.has(post.id) && (dec ? dec.content : post.content).toLowerCase().includes(query);
           return inTitle || inAuthor || inAtt || inContent;
         });
 
@@ -1026,11 +1109,13 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
           ? `${formatDate(post.createdAt)} (수정됨: ${formatDate(post.updatedAt)})`
           : formatDate(post.createdAt);
         document.getElementById('view-date').textContent = dateText;
-        document.getElementById('view-content').textContent = post.content;
+        const dec = decryptedCache.get(postId);
+        const plainContent = dec ? dec.content : post.content;
+        const atts = dec ? dec.attachments : (post.attachments || []);
+        document.getElementById('view-content').textContent = plainContent;
 
         const attSection = document.getElementById('view-attachments-section');
         const attList = document.getElementById('view-attachments-list');
-        const atts = post.attachments || [];
 
         if (atts.length > 0) {
           attSection.classList.remove('hidden');
@@ -1081,12 +1166,13 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
           document.getElementById('editor-category').value = post.category;
           document.getElementById('editor-author').value = post.author;
           document.getElementById('editor-title').value = post.title;
-          document.getElementById('editor-content').value = post.content;
+          const dec = decryptedCache.get(postId);
+          document.getElementById('editor-content').value = dec ? dec.content : post.content;
           pwInput.value = '';
           pwInput.required = false;
           pwLabel.innerHTML = '새 암호로 변경 (선택)';
           pwHelp.textContent = '비워두면 기존 암호가 그대로 유지됩니다.';
-          draftAttachments = [...(post.attachments || [])];
+          draftAttachments = [...(dec ? dec.attachments : (post.attachments || []))];
         } else {
           document.getElementById('editor-modal-title').textContent = '새 글 작성';
           formEditor.reset();
@@ -1241,6 +1327,17 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
           return;
         }
 
+        const plainPw = inputVerifyPw.value;
+        try {
+          const dec = await decryptPostPayload(post.content, post.attachments, plainPw);
+          decryptedCache.set(post.id, dec);
+          sessionPasswords.set(post.id, plainPw);
+        } catch (err) {
+          pwErrorMsg.textContent = '복호화 실패: 암호가 올바르지 않거나 데이터가 손상되었습니다.';
+          pwErrorMsg.classList.remove('hidden');
+          return;
+        }
+
         const { postId, mode } = pendingPwAction;
         unlockedIds.add(postId);
         modalPw.classList.add('hidden');
@@ -1311,6 +1408,8 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
         }
         posts = posts.filter(p => p.id !== targetId);
         unlockedIds.delete(targetId);
+        decryptedCache.delete(targetId);
+        sessionPasswords.delete(targetId);
         if (!isCloudEnabled()) saveLocalPosts();
         modalConfirmDelete.classList.add('hidden');
         modalView.classList.add('hidden');
@@ -1381,15 +1480,33 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
         if (editingPostId) {
           const idx = posts.findIndex(p => p.id === editingPostId);
           if (idx === -1) return;
+          const activePw = password || sessionPasswords.get(editingPostId);
+          if (!activePw) {
+            showToast('암호화 키 확인을 위해 암호를 다시 입력해 주세요.', 'error');
+            return;
+          }
+          const plainAtts = [...draftAttachments];
+          let encryptedContent;
+          try {
+            encryptedContent = await encryptPostPayload({ content, attachments: plainAtts }, activePw);
+          } catch (err) {
+            showToast(err.message, 'error');
+            return;
+          }
+          const maskedAttachments = plainAtts.map((_, i) => ({
+            id: 'enc_' + i,
+            name: '암호화된 첨부파일',
+            encrypted: true
+          }));
           const newHash = password ? await hashPassword(password) : posts[idx].passwordHash;
           const updated = {
             ...posts[idx],
             category,
             author,
             title,
-            content,
+            content: encryptedContent,
             passwordHash: newHash,
-            attachments: [...draftAttachments],
+            attachments: maskedAttachments,
             updatedAt: nowIso
           };
 
@@ -1399,9 +1516,9 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
                 category,
                 author,
                 title,
-                content,
+                content: encryptedContent,
                 password_hash: newHash,
-                attachments: updated.attachments,
+                attachments: maskedAttachments,
                 updated_at: nowIso
               }, `?id=eq.${encodeURIComponent(editingPostId)}`);
             } catch (err) {
@@ -1411,23 +1528,38 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
           }
 
           posts[idx] = updated;
+          decryptedCache.set(editingPostId, { content, attachments: plainAtts });
+          sessionPasswords.set(editingPostId, activePw);
           if (!isCloudEnabled() && !saveLocalPosts()) return;
-          showToast('게시글이 수정되었습니다.', 'success');
+          showToast('게시글이 암호화되어 수정되었습니다.', 'success');
         } else {
           if (!password) {
             showToast('열람용 암호를 설정해 주세요.', 'error');
             return;
           }
           const newId = 'post_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          const plainAtts = [...draftAttachments];
+          let encryptedContent;
+          try {
+            encryptedContent = await encryptPostPayload({ content, attachments: plainAtts }, password);
+          } catch (err) {
+            showToast(err.message, 'error');
+            return;
+          }
+          const maskedAttachments = plainAtts.map((_, i) => ({
+            id: 'enc_' + i,
+            name: '암호화된 첨부파일',
+            encrypted: true
+          }));
           const pwHash = await hashPassword(password);
           const newPost = {
             id: newId,
             category,
             title,
             author,
-            content,
+            content: encryptedContent,
             passwordHash: pwHash,
-            attachments: [...draftAttachments],
+            attachments: maskedAttachments,
             createdAt: nowIso,
             updatedAt: nowIso
           };
@@ -1439,9 +1571,9 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
                 category,
                 title,
                 author,
-                content,
+                content: encryptedContent,
                 password_hash: pwHash,
-                attachments: newPost.attachments,
+                attachments: maskedAttachments,
                 created_at: nowIso,
                 updated_at: nowIso
               });
@@ -1452,12 +1584,16 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
           }
 
           posts.unshift(newPost);
+          decryptedCache.set(newId, { content, attachments: plainAtts });
+          sessionPasswords.set(newId, password);
           if (!isCloudEnabled() && !saveLocalPosts()) {
             posts.shift();
+            decryptedCache.delete(newId);
+            sessionPasswords.delete(newId);
             return;
           }
           unlockedIds.add(newId);
-          showToast('새 글이 등록되었습니다.', 'success');
+          showToast('새 글이 암호화되어 등록되었습니다.', 'success');
         }
 
         closeEditorModal();
@@ -1488,6 +1624,8 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
             if (!Array.isArray(parsed)) throw new Error('Invalid format');
             posts = parsed;
             unlockedIds.clear();
+        decryptedCache.clear();
+        sessionPasswords.clear();
             if (!isCloudEnabled()) saveLocalPosts();
             renderList();
             showToast('백업 데이터를 불러왔습니다.', 'success');
@@ -1566,6 +1704,8 @@ grant select, insert, update, delete on table public.board_posts to anon, authen
       function logoutApp() {
         currentUser = null;
         unlockedIds.clear();
+        decryptedCache.clear();
+        sessionPasswords.clear();
         try {
           localStorage.removeItem(SESSION_KEY);
         } catch (e) {}
